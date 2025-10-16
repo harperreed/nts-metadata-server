@@ -41,3 +41,27 @@ func TestFetchLive(t *testing.T) {
 		t.Errorf("Expected %s, got %s", mockResp, string(data))
 	}
 }
+
+func TestFetchMixtapes(t *testing.T) {
+	mockResp := `{"results":[{"mixtape_alias":"poolside","title":"Poolside"}]}`
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			response: &http.Response{
+				StatusCode: 200,
+				Body:       io.NopCloser(strings.NewReader(mockResp)),
+			},
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	data, err := client.FetchMixtapes()
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+
+	if string(data) != mockResp {
+		t.Errorf("Expected %s, got %s", mockResp, string(data))
+	}
+}
