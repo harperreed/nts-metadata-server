@@ -91,3 +91,32 @@ func (c *Client) FetchMixtapes() ([]byte, error) {
 
 	return data, nil
 }
+
+func (c *Client) FetchTracklist(url string) ([]byte, error) {
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("error creating tracklist request: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
+	defer cancel()
+	req = req.WithContext(ctx)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error fetching tracklist: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("received non-200 status from tracklist: %d", resp.StatusCode)
+	}
+
+	limitedReader := io.LimitReader(resp.Body, c.maxResponseSize)
+	data, err := io.ReadAll(limitedReader)
+	if err != nil {
+		return nil, fmt.Errorf("error reading tracklist response: %v", err)
+	}
+
+	return data, nil
+}

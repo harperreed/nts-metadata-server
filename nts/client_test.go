@@ -136,3 +136,45 @@ func TestFetchMixtapesNetworkError(t *testing.T) {
 		t.Error("Expected error for network failure")
 	}
 }
+
+func TestFetchTracklist(t *testing.T) {
+	mockResp := `[{"artist":"Hanan Townshend","title":"Water Theme No. 1","offset":143,"duration":212}]`
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			response: &http.Response{
+				StatusCode: 200,
+				Body:       io.NopCloser(strings.NewReader(mockResp)),
+			},
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	url := "https://www.nts.live/api/v2/shows/test/episodes/test/tracklist"
+	data, err := client.FetchTracklist(url)
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+
+	if string(data) != mockResp {
+		t.Errorf("Expected %s, got %s", mockResp, string(data))
+	}
+}
+
+func TestFetchTracklistError(t *testing.T) {
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			err: fmt.Errorf("network error"),
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	url := "https://www.nts.live/api/v2/shows/test/episodes/test/tracklist"
+	_, err := client.FetchTracklist(url)
+	if err == nil {
+		t.Error("Expected error for network failure")
+	}
+}
