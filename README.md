@@ -1,51 +1,80 @@
-# fip-metadata 🎵📻
+# NTS Metadata Server
 
-Welcome to the `fip-metadata` repository! This project, created by [@harperreed](https://github.com/harperreed), provides a simple API for fetching metadata from various FIP radio stations. 🌍🎧
+A high-performance caching proxy for NTS Radio's metadata API. Provides fast access to live channel information and infinite mixtape data with intelligent caching.
 
-## Repository Structure 📂
+## Features
 
-The repository is structured as follows:
+- 🎵 Live channel metadata (Channel 1 & 2)
+- 🎧 Infinite mixtape metadata
+- ⚡ Smart caching (5s for live, 30s for mixtapes)
+- 🔒 ETag support for client-side caching
+- 🌐 CORS enabled
+- 🐳 Docker ready
+- ☁️ Fly.io deployment included
+
+## API Endpoints
+
+### Live Channels
 
 ```
-fip-metadata/
-├── Dockerfile
-├── README.md
-├── fly.toml
-├── go.mod
-├── go.sum
-├── main.go
-└── static
-    └── index.html
+GET /api/live/{channel}
 ```
 
-## Getting Started 🚀
+Returns metadata for the specified NTS live channel.
 
-To get started with the `fip-metadata` API, follow these steps:
+**Parameters:**
+- `channel`: "1" or "2"
 
-1. Clone the repository: `git clone https://github.com/harperreed/fip-metadata.git` 📥
-2. Navigate to the project directory: `cd fip-metadata` 📂
-3. Build the Docker image: `docker build -t fip-metadata .` 🛠️
-4. Run the Docker container: `docker run -p 8080:8080 fip-metadata` 🏃‍♂️
-5. Access the API at `http://localhost:8080/api/metadata/{param}` 🌐
+**Example:**
+```bash
+curl https://your-server.fly.dev/api/live/1
+```
 
-Replace `{param}` with one of the available station identifiers listed in the API documentation. 📻
+### Mixtapes
 
-## API Documentation 📚
+```
+GET /api/mixtapes/{alias}
+```
 
-For detailed information on how to use the API and the available endpoints, please refer to the API documentation at `http://localhost:8080/` when running the API locally. 🔍
+Returns metadata for a specific infinite mixtape.
 
-## Contributing 👥
+**Parameters:**
+- `alias`: Mixtape identifier (e.g., "poolside", "slowfocus", "dreampop")
 
-Contributions to the `fip-metadata` project are always welcome! If you find a bug, have a feature request, or want to improve the code, please feel free to open an issue or submit a pull request. 🙌
+**Example:**
+```bash
+curl https://your-server.fly.dev/api/mixtapes/poolside
+```
 
-## License 📜
+## Architecture
 
-This project is open-source and available under the [MIT License](https://opensource.org/licenses/MIT). Feel free to use, modify, and distribute the code as per the terms of the license. 📝
+The server is organized into modular packages:
 
-## Acknowledgements 🙏
+- `main.go` - Server setup and configuration
+- `cache/` - Generic TTL-based caching layer
+- `nts/` - NTS API client wrapper
+- `handlers/` - HTTP request handlers
 
-Special thanks to the FIP radio network for providing the metadata API and to the open-source community for their valuable contributions and inspiration. 💕
+## Configuration
 
----
+Set via environment variables:
 
-Thank you for checking out the `fip-metadata` repository! If you have any questions or feedback, please don't hesitate to reach out. Happy coding! 😄🎉
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NTS_BASE_URL` | `https://www.nts.live/api/v2` | NTS API base URL |
+| `LIVE_CACHE_TTL` | `5s` | Cache duration for live data |
+| `MIXTAPE_CACHE_TTL` | `30s` | Cache duration for mixtapes |
+| `HTTP_TIMEOUT` | `10s` | Timeout for NTS API requests |
+| `SERVER_PORT` | `:8080` | Server listen address |
+
+## Development
+
+See [CLAUDE.md](CLAUDE.md) for build commands and development workflow.
+
+## Deployment
+
+Automatically deploys to Fly.io on push to main branch via GitHub Actions.
+
+## License
+
+MIT
