@@ -1,4 +1,4 @@
-// ABOUTME: Tests for live channel HTTP handler
+// ABOUTME: Tests for HTTP handlers (live channels and mixtapes)
 // ABOUTME: Validates routing, caching, error handling, and ETag generation
 package handlers
 
@@ -33,8 +33,9 @@ func (m *mockCache) Set(key string, data []byte, ttl time.Duration) {
 }
 
 type mockNTSClient struct {
-	liveData []byte
-	err      error
+	liveData    []byte
+	mixtapeData []byte
+	err         error
 }
 
 func (m *mockNTSClient) FetchLive() ([]byte, error) {
@@ -42,7 +43,7 @@ func (m *mockNTSClient) FetchLive() ([]byte, error) {
 }
 
 func (m *mockNTSClient) FetchMixtapes() ([]byte, error) {
-	return nil, nil
+	return m.mixtapeData, m.err
 }
 
 func TestLiveHandlerValidChannel(t *testing.T) {
@@ -127,5 +128,45 @@ func TestLiveHandlerETagSupport(t *testing.T) {
 
 	if w2.Code != http.StatusNotModified {
 		t.Errorf("Expected status 304, got %d", w2.Code)
+	}
+}
+
+func TestMixtapeHandlerValidAlias(t *testing.T) {
+	mockData := []byte(`{"results":[{"mixtape_alias":"poolside","title":"Poolside"}]}`)
+	cache := &mockCache{}
+	client := &mockNTSClient{mixtapeData: mockData}
+
+	handler := NewMixtapeHandler(cache, client, 30*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/mixtapes/poolside", nil)
+	req = mux.SetURLVars(req, map[string]string{"alias": "poolside"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", w.Code)
+	}
+
+	if !cache.getCalled {
+		t.Error("Expected cache.Get to be called")
+	}
+}
+
+func TestMixtapeHandlerNotFound(t *testing.T) {
+	mockData := []byte(`{"results":[{"mixtape_alias":"poolside","title":"Poolside"}]}`)
+	cache := &mockCache{}
+	client := &mockNTSClient{mixtapeData: mockData}
+
+	handler := NewMixtapeHandler(cache, client, 30*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/mixtapes/nonexistent", nil)
+	req = mux.SetURLVars(req, map[string]string{"alias": "nonexistent"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Errorf("Expected status 404, got %d", w.Code)
 	}
 }
