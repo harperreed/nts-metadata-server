@@ -138,14 +138,14 @@ func (h *NowPlayingHandler) extractNowPlaying(channelData map[string]interface{}
 	}
 
 	// Parse tracklist
-	var tracks []Track
-	if err := json.Unmarshal(tracklistData, &tracks); err != nil {
+	var tracklistResp TracklistResponse
+	if err := json.Unmarshal(tracklistData, &tracklistResp); err != nil {
 		log.Printf("Error parsing tracklist: %v", err)
 		return nil
 	}
 
 	// Calculate current track
-	return calculateCurrentTrack(tracks, startTime)
+	return calculateCurrentTrack(tracklistResp.Results, startTime)
 }
 
 func (h *NowPlayingHandler) sendTrackResponse(w http.ResponseWriter, r *http.Request, track *Track) {

@@ -218,14 +218,14 @@ func (h *LiveHandler) addNowPlaying(channelJSON []byte, channelData interface{})
 	}
 
 	// Parse tracklist
-	var tracks []Track
-	if err := json.Unmarshal(tracklistData, &tracks); err != nil {
+	var tracklistResp TracklistResponse
+	if err := json.Unmarshal(tracklistData, &tracklistResp); err != nil {
 		log.Printf("Error parsing tracklist: %v", err)
 		return channelJSON // Graceful degradation
 	}
 
 	// Calculate current track
-	currentTrack := calculateCurrentTrack(tracks, startTime)
+	currentTrack := calculateCurrentTrack(tracklistResp.Results, startTime)
 	if currentTrack == nil {
 		return channelJSON // No matching track, graceful degradation
 	}

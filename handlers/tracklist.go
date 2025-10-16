@@ -17,6 +17,11 @@ type Track struct {
 	DurationEstimate int    `json:"duration_estimate,omitempty"`
 }
 
+// TracklistResponse wraps the NTS API tracklist response
+type TracklistResponse struct {
+	Results []Track `json:"results"`
+}
+
 // calculateCurrentTrack finds the track currently playing based on elapsed time
 func calculateCurrentTrack(tracks []Track, startTime time.Time) *Track {
 	if len(tracks) == 0 {
