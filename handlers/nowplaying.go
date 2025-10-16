@@ -98,10 +98,20 @@ func (h *NowPlayingHandler) extractNowPlaying(channelData map[string]interface{}
 		return nil
 	}
 
-	// Check for tracklist link
-	links, ok := now["links"].([]interface{})
+	// Check for tracklist link in now.embeds.details.links
+	embeds, ok := now["embeds"].(map[string]interface{})
 	if !ok {
-		return nil
+		return nil // No embeds, graceful degradation
+	}
+
+	details, ok := embeds["details"].(map[string]interface{})
+	if !ok {
+		return nil // No details, graceful degradation
+	}
+
+	links, ok := details["links"].([]interface{})
+	if !ok {
+		return nil // No links, graceful degradation
 	}
 
 	var tracklistURL string
@@ -117,7 +127,7 @@ func (h *NowPlayingHandler) extractNowPlaying(channelData map[string]interface{}
 	}
 
 	if tracklistURL == "" {
-		return nil
+		return nil // No tracklist link, graceful degradation
 	}
 
 	// Fetch tracklist

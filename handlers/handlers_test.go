@@ -179,7 +179,7 @@ func TestMixtapeHandlerNotFound(t *testing.T) {
 }
 
 func TestLiveHandlerWithNowPlaying(t *testing.T) {
-	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Add(-120*time.Second).Format(time.RFC3339) + `","links":[{"rel":"tracklist","href":"https://nts.live/api/tracklist"}]}}]}`)
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Add(-120*time.Second).Format(time.RFC3339) + `","embeds":{"details":{"links":[{"rel":"tracklist","href":"https://nts.live/api/tracklist"}]}}}}]}`)
 	mockTracklistData := []byte(`[{"artist":"Test Artist","title":"Test Track","offset":100,"duration":150}]`)
 
 	cache := &mockCache{}
@@ -211,7 +211,7 @@ func TestLiveHandlerWithNowPlaying(t *testing.T) {
 }
 
 func TestLiveHandlerWithoutTracklist(t *testing.T) {
-	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Format(time.RFC3339) + `","links":[]}}]}`)
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Format(time.RFC3339) + `","embeds":{"details":{"links":[]}}}}]}`)
 
 	cache := &mockCache{}
 	client := &mockNTSClient{liveData: mockLiveData}
@@ -236,7 +236,7 @@ func TestLiveHandlerWithoutTracklist(t *testing.T) {
 }
 
 func TestNowPlayingHandler(t *testing.T) {
-	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Add(-120*time.Second).Format(time.RFC3339) + `","links":[{"rel":"tracklist","href":"https://nts.live/api/tracklist"}]}}]}`)
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Add(-120*time.Second).Format(time.RFC3339) + `","embeds":{"details":{"links":[{"rel":"tracklist","href":"https://nts.live/api/tracklist"}]}}}}]}`)
 	mockTracklistData := []byte(`[{"artist":"Test Artist","title":"Test Track","offset":100,"duration":150}]`)
 
 	cache := &mockCache{}
@@ -266,7 +266,7 @@ func TestNowPlayingHandler(t *testing.T) {
 }
 
 func TestNowPlayingHandlerNoTracklist(t *testing.T) {
-	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Format(time.RFC3339) + `","links":[]}}]}`)
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Format(time.RFC3339) + `","embeds":{"details":{"links":[]}}}}]}`)
 
 	cache := &mockCache{}
 	client := &mockNTSClient{liveData: mockLiveData}
