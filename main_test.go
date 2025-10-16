@@ -77,6 +77,10 @@ func (c *testNTSClient) FetchMixtapes() ([]byte, error) {
 	return c.mixtapeData, nil
 }
 
+func (c *testNTSClient) FetchTracklist(url string) ([]byte, error) {
+	return nil, nil
+}
+
 func TestServerIntegrationMixtape(t *testing.T) {
 	mockMixtapeData := `{"results":[{"mixtape_alias":"poolside","title":"Poolside","subtitle":"Chill vibes"}]}`
 
@@ -145,5 +149,9 @@ func (c *countingNTSClient) FetchLive() ([]byte, error) {
 }
 
 func (c *countingNTSClient) FetchMixtapes() ([]byte, error) {
+	return nil, nil
+}
+
+func (c *countingNTSClient) FetchTracklist(url string) ([]byte, error) {
 	return nil, nil
 }

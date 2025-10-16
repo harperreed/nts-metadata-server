@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,9 +34,10 @@ func (m *mockCache) Set(key string, data []byte, ttl time.Duration) {
 }
 
 type mockNTSClient struct {
-	liveData    []byte
-	mixtapeData []byte
-	err         error
+	liveData      []byte
+	mixtapeData   []byte
+	tracklistData []byte
+	err           error
 }
 
 func (m *mockNTSClient) FetchLive() ([]byte, error) {
@@ -44,6 +46,10 @@ func (m *mockNTSClient) FetchLive() ([]byte, error) {
 
 func (m *mockNTSClient) FetchMixtapes() ([]byte, error) {
 	return m.mixtapeData, m.err
+}
+
+func (m *mockNTSClient) FetchTracklist(url string) ([]byte, error) {
+	return m.tracklistData, m.err
 }
 
 func TestLiveHandlerValidChannel(t *testing.T) {
@@ -168,5 +174,62 @@ func TestMixtapeHandlerNotFound(t *testing.T) {
 
 	if w.Code != http.StatusNotFound {
 		t.Errorf("Expected status 404, got %d", w.Code)
+	}
+}
+
+func TestLiveHandlerWithNowPlaying(t *testing.T) {
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Add(-120*time.Second).Format(time.RFC3339) + `","links":[{"rel":"tracklist","href":"https://nts.live/api/tracklist"}]}}]}`)
+	mockTracklistData := []byte(`[{"artist":"Test Artist","title":"Test Track","offset":100,"duration":150}]`)
+
+	cache := &mockCache{}
+	client := &mockNTSClient{
+		liveData:      mockLiveData,
+		tracklistData: mockTracklistData,
+	}
+
+	handler := NewLiveHandler(cache, client, 5*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/live/1", nil)
+	req = mux.SetURLVars(req, map[string]string{"channel": "1"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", w.Code)
+	}
+
+	// Check response contains now_playing
+	body := w.Body.String()
+	if !strings.Contains(body, "now_playing") {
+		t.Error("Expected response to contain now_playing field")
+	}
+	if !strings.Contains(body, "Test Artist") {
+		t.Error("Expected now_playing to contain artist name")
+	}
+}
+
+func TestLiveHandlerWithoutTracklist(t *testing.T) {
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Format(time.RFC3339) + `","links":[]}}]}`)
+
+	cache := &mockCache{}
+	client := &mockNTSClient{liveData: mockLiveData}
+
+	handler := NewLiveHandler(cache, client, 5*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/live/1", nil)
+	req = mux.SetURLVars(req, map[string]string{"channel": "1"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", w.Code)
+	}
+
+	// Response should NOT contain now_playing (graceful degradation)
+	body := w.Body.String()
+	if strings.Contains(body, "now_playing") {
+		t.Error("Expected response to not contain now_playing when no tracklist")
 	}
 }

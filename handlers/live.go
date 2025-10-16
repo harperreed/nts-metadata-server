@@ -22,6 +22,7 @@ type CacheInterface interface {
 type NTSClientInterface interface {
 	FetchLive() ([]byte, error)
 	FetchMixtapes() ([]byte, error)
+	FetchTracklist(url string) ([]byte, error)
 }
 
 type LiveHandler struct {
@@ -106,6 +107,9 @@ func (h *LiveHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Try to add now_playing information
+	data = h.addNowPlaying(data, channelData)
+
 	// Cache it
 	h.cache.Set(cacheKey, data, h.ttl)
 
@@ -149,4 +153,87 @@ func (h *LiveHandler) sendError(w http.ResponseWriter, status int, message strin
 func generateETag(data []byte) string {
 	hash := sha256.Sum256(data)
 	return "\"" + hex.EncodeToString(hash[:]) + "\""
+}
+
+func (h *LiveHandler) addNowPlaying(channelJSON []byte, channelData interface{}) []byte {
+	// Extract necessary fields from channel data
+	channelMap, ok := channelData.(map[string]interface{})
+	if !ok {
+		return channelJSON
+	}
+
+	now, ok := channelMap["now"].(map[string]interface{})
+	if !ok {
+		return channelJSON
+	}
+
+	// Get start timestamp
+	startTimeStr, ok := now["start_timestamp"].(string)
+	if !ok {
+		return channelJSON
+	}
+	startTime, err := time.Parse(time.RFC3339, startTimeStr)
+	if err != nil {
+		log.Printf("Error parsing start_timestamp: %v", err)
+		return channelJSON
+	}
+
+	// Check for tracklist link
+	links, ok := now["links"].([]interface{})
+	if !ok {
+		return channelJSON // No links, graceful degradation
+	}
+
+	var tracklistURL string
+	for _, link := range links {
+		linkMap, ok := link.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if linkMap["rel"] == "tracklist" {
+			tracklistURL, _ = linkMap["href"].(string)
+			break
+		}
+	}
+
+	if tracklistURL == "" {
+		return channelJSON // No tracklist link, graceful degradation
+	}
+
+	// Fetch tracklist
+	tracklistData, err := h.client.FetchTracklist(tracklistURL)
+	if err != nil {
+		log.Printf("Error fetching tracklist: %v", err)
+		return channelJSON // Graceful degradation
+	}
+
+	// Parse tracklist
+	var tracks []Track
+	if err := json.Unmarshal(tracklistData, &tracks); err != nil {
+		log.Printf("Error parsing tracklist: %v", err)
+		return channelJSON // Graceful degradation
+	}
+
+	// Calculate current track
+	currentTrack := calculateCurrentTrack(tracks, startTime)
+	if currentTrack == nil {
+		return channelJSON // No matching track, graceful degradation
+	}
+
+	// Inject now_playing into JSON
+	var result map[string]interface{}
+	if err := json.Unmarshal(channelJSON, &result); err != nil {
+		log.Printf("Error unmarshaling channel JSON: %v", err)
+		return channelJSON
+	}
+
+	result["now_playing"] = currentTrack
+
+	enhanced, err := json.Marshal(result)
+	if err != nil {
+		log.Printf("Error marshaling enhanced JSON: %v", err)
+		return channelJSON
+	}
+
+	return enhanced
 }
