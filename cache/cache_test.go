@@ -28,3 +28,25 @@ func TestCacheBasicOperations(t *testing.T) {
 		t.Errorf("Expected %s, got %s", data, retrieved)
 	}
 }
+
+func TestCacheTTLExpiration(t *testing.T) {
+	c := NewCache()
+
+	data := []byte("expires soon")
+	c.Set("key1", data, 50*time.Millisecond)
+
+	// Should exist immediately
+	_, found := c.Get("key1")
+	if !found {
+		t.Error("Expected cache hit immediately after set")
+	}
+
+	// Wait for expiration
+	time.Sleep(100 * time.Millisecond)
+
+	// Should be expired
+	_, found = c.Get("key1")
+	if found {
+		t.Error("Expected cache miss after TTL expiration")
+	}
+}
