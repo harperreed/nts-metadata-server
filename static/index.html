@@ -18,9 +18,16 @@
     <h2>Endpoints</h2>
 
     <h3>GET /api/live/{channel}</h3>
-    <p>Returns metadata for NTS live channels.</p>
+    <p>Returns metadata for NTS live channels, including current "now playing" track when available.</p>
     <p><strong>Parameters:</strong> <code>channel</code> must be "1" or "2"</p>
+    <p><strong>Response includes:</strong> All NTS channel metadata plus <code>now_playing</code> field when tracklist is available</p>
     <pre>curl https://your-server.fly.dev/api/live/1</pre>
+
+    <h3>GET /api/live/{channel}/now-playing</h3>
+    <p>Returns the currently playing track for a live channel.</p>
+    <p><strong>Parameters:</strong> <code>channel</code> must be "1" or "2"</p>
+    <p><strong>Returns:</strong> Track object with artist, title, offset, and duration, or <code>{"now_playing": null}</code> if unavailable</p>
+    <pre>curl https://your-server.fly.dev/api/live/1/now-playing</pre>
 
     <h3>GET /api/mixtapes/{alias}</h3>
     <p>Returns metadata for NTS infinite mixtapes.</p>

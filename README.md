@@ -20,14 +20,72 @@ A high-performance caching proxy for NTS Radio's metadata API. Provides fast acc
 GET /api/live/{channel}
 ```
 
-Returns metadata for the specified NTS live channel.
+Returns metadata for the specified NTS live channel, including current "now playing" track when available.
 
 **Parameters:**
 - `channel`: "1" or "2"
 
+**Response includes:**
+- All standard NTS channel metadata
+- `now_playing` field (when tracklist available): Contains current track with artist, title, offset, and duration
+
 **Example:**
 ```bash
 curl https://your-server.fly.dev/api/live/1
+```
+
+**Example response with now playing:**
+```json
+{
+  "channel_name": "1",
+  "now": {
+    "broadcast_title": "Jazz Currents",
+    "start_timestamp": "2025-10-16T14:00:00Z"
+  },
+  "now_playing": {
+    "artist": "Hanan Townshend",
+    "title": "Water Theme No. 1",
+    "offset": 143,
+    "duration": 212
+  }
+}
+```
+
+### Now Playing Track
+
+```
+GET /api/live/{channel}/now-playing
+```
+
+Returns only the currently playing track for a live channel.
+
+**Parameters:**
+- `channel`: "1" or "2"
+
+**Response:**
+- Track object when available: `{"artist": "...", "title": "...", "offset": 143, "duration": 212}`
+- Or: `{"now_playing": null}` when no tracklist is available
+
+**Example:**
+```bash
+curl https://your-server.fly.dev/api/live/1/now-playing
+```
+
+**Example success response:**
+```json
+{
+  "artist": "Hanan Townshend",
+  "title": "Water Theme No. 1",
+  "offset": 143,
+  "duration": 212
+}
+```
+
+**Example unavailable response:**
+```json
+{
+  "now_playing": null
+}
 ```
 
 ### Mixtapes
