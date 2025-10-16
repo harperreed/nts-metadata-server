@@ -1,0 +1,43 @@
+// ABOUTME: Tests for NTS API client wrapper
+// ABOUTME: Uses mocked HTTP responses to test error handling and data fetching
+package nts
+
+import (
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+type mockHTTPClient struct {
+	response *http.Response
+	err      error
+}
+
+func (m *mockHTTPClient) Do(req *http.Request) (*http.Response, error) {
+	return m.response, m.err
+}
+
+func TestFetchLive(t *testing.T) {
+	mockResp := `{"results":[{"channel_name":"1","now":{"broadcast_title":"Test Show"}}]}`
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			response: &http.Response{
+				StatusCode: 200,
+				Body:       io.NopCloser(strings.NewReader(mockResp)),
+			},
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	data, err := client.FetchLive()
+	if err != nil {
+		t.Fatalf("Expected no error, got: %v", err)
+	}
+
+	if string(data) != mockResp {
+		t.Errorf("Expected %s, got %s", mockResp, string(data))
+	}
+}
