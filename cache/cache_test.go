@@ -50,3 +50,36 @@ func TestCacheTTLExpiration(t *testing.T) {
 		t.Error("Expected cache miss after TTL expiration")
 	}
 }
+
+func TestCacheConcurrentAccess(t *testing.T) {
+	c := NewCache()
+	done := make(chan bool)
+
+	// Concurrent writes
+	for i := 0; i < 10; i++ {
+		go func(id int) {
+			key := "key" + string(rune(id))
+			c.Set(key, []byte("data"), 1*time.Second)
+			done <- true
+		}(i)
+	}
+
+	// Wait for all writes
+	for i := 0; i < 10; i++ {
+		<-done
+	}
+
+	// Concurrent reads
+	for i := 0; i < 10; i++ {
+		go func(id int) {
+			key := "key" + string(rune(id))
+			c.Get(key)
+			done <- true
+		}(i)
+	}
+
+	// Wait for all reads
+	for i := 0; i < 10; i++ {
+		<-done
+	}
+}
