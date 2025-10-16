@@ -3,6 +3,7 @@
 package nts
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -63,5 +64,75 @@ func TestFetchMixtapes(t *testing.T) {
 
 	if string(data) != mockResp {
 		t.Errorf("Expected %s, got %s", mockResp, string(data))
+	}
+}
+
+func TestFetchLiveNon200Status(t *testing.T) {
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			response: &http.Response{
+				StatusCode: 500,
+				Body:       io.NopCloser(strings.NewReader("")),
+			},
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	_, err := client.FetchLive()
+	if err == nil {
+		t.Error("Expected error for non-200 status")
+	}
+}
+
+func TestFetchLiveNetworkError(t *testing.T) {
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			err: fmt.Errorf("network error"),
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	_, err := client.FetchLive()
+	if err == nil {
+		t.Error("Expected error for network failure")
+	}
+}
+
+func TestFetchMixtapesNon200Status(t *testing.T) {
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			response: &http.Response{
+				StatusCode: 404,
+				Body:       io.NopCloser(strings.NewReader("")),
+			},
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	_, err := client.FetchMixtapes()
+	if err == nil {
+		t.Error("Expected error for non-200 status")
+	}
+}
+
+func TestFetchMixtapesNetworkError(t *testing.T) {
+	client := &Client{
+		baseURL: "https://test.nts.live/api/v2",
+		httpClient: &mockHTTPClient{
+			err: fmt.Errorf("connection timeout"),
+		},
+		timeout:         10,
+		maxResponseSize: 5 * 1024 * 1024,
+	}
+
+	_, err := client.FetchMixtapes()
+	if err == nil {
+		t.Error("Expected error for network failure")
 	}
 }
