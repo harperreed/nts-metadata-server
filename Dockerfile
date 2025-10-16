@@ -12,10 +12,10 @@ RUN go mod download
 COPY . .
 
 # Build the Go app
-RUN go build -o main .
+RUN go build -o nts-metadata-server .
 
 # Expose the port the app runs on
 EXPOSE 8080
 
 # Run the Go app
-CMD ["./main"]
+CMD ["./nts-metadata-server"]

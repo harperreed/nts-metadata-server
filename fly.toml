@@ -3,7 +3,7 @@
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
 
-app = 'fip-metadata'
+app = 'nts-metadata-server'
 primary_region = 'ord'
 
 [build]
@@ -16,28 +16,14 @@ primary_region = 'ord'
   min_machines_running = 0
   processes = ['app']
 
-[[services]]
-  protocol = 'tcp'
-  internal_port = 8080
-
-  [[services.ports]]
-    port = 80
-    handlers = ['http']
-
-  [[services.ports]]
-    port = 443
-    handlers = ['tls', 'http']
-
-  [services.concurrency]
-    hard_limit = 25
-    soft_limit = 20
-
-  [[services.tcp_checks]]
-    interval = '15s'
-    timeout = '2s'
-    grace_period = '1m0s'
-
 [[vm]]
-  memory = '1gb'
   cpu_kind = 'shared'
   cpus = 1
+  memory_mb = 256
+
+[env]
+  NTS_BASE_URL = "https://www.nts.live/api/v2"
+  LIVE_CACHE_TTL = "5s"
+  MIXTAPE_CACHE_TTL = "30s"
+  HTTP_TIMEOUT = "10s"
+  SERVER_PORT = ":8080"
