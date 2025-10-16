@@ -3,6 +3,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -231,5 +232,61 @@ func TestLiveHandlerWithoutTracklist(t *testing.T) {
 	body := w.Body.String()
 	if strings.Contains(body, "now_playing") {
 		t.Error("Expected response to not contain now_playing when no tracklist")
+	}
+}
+
+func TestNowPlayingHandler(t *testing.T) {
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Add(-120*time.Second).Format(time.RFC3339) + `","links":[{"rel":"tracklist","href":"https://nts.live/api/tracklist"}]}}]}`)
+	mockTracklistData := []byte(`[{"artist":"Test Artist","title":"Test Track","offset":100,"duration":150}]`)
+
+	cache := &mockCache{}
+	client := &mockNTSClient{
+		liveData:      mockLiveData,
+		tracklistData: mockTracklistData,
+	}
+
+	handler := NewNowPlayingHandler(cache, client, 5*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/live/1/now-playing", nil)
+	req = mux.SetURLVars(req, map[string]string{"channel": "1"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", w.Code)
+	}
+
+	var result map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &result)
+
+	if result["artist"] != "Test Artist" {
+		t.Errorf("Expected artist Test Artist, got %v", result["artist"])
+	}
+}
+
+func TestNowPlayingHandlerNoTracklist(t *testing.T) {
+	mockLiveData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test","start_timestamp":"` + time.Now().Format(time.RFC3339) + `","links":[]}}]}`)
+
+	cache := &mockCache{}
+	client := &mockNTSClient{liveData: mockLiveData}
+
+	handler := NewNowPlayingHandler(cache, client, 5*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/live/1/now-playing", nil)
+	req = mux.SetURLVars(req, map[string]string{"channel": "1"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", w.Code)
+	}
+
+	var result map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &result)
+
+	if result["now_playing"] != nil {
+		t.Error("Expected now_playing to be null")
 	}
 }
