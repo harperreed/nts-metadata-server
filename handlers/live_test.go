@@ -3,6 +3,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -63,5 +64,68 @@ func TestLiveHandlerValidChannel(t *testing.T) {
 
 	if !cache.getCalled {
 		t.Error("Expected cache.Get to be called")
+	}
+}
+
+func TestLiveHandlerInvalidChannel(t *testing.T) {
+	cache := &mockCache{}
+	client := &mockNTSClient{}
+	handler := NewLiveHandler(cache, client, 5*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/live/99", nil)
+	w := httptest.NewRecorder()
+
+	// Need to set mux vars manually
+	req = mux.SetURLVars(req, map[string]string{"channel": "99"})
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("Expected status 400, got %d", w.Code)
+	}
+}
+
+func TestLiveHandlerNTSError(t *testing.T) {
+	cache := &mockCache{}
+	client := &mockNTSClient{err: fmt.Errorf("network error")}
+	handler := NewLiveHandler(cache, client, 5*time.Second)
+
+	req := httptest.NewRequest("GET", "/api/live/1", nil)
+	req = mux.SetURLVars(req, map[string]string{"channel": "1"})
+	w := httptest.NewRecorder()
+
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusBadGateway {
+		t.Errorf("Expected status 502, got %d", w.Code)
+	}
+}
+
+func TestLiveHandlerETagSupport(t *testing.T) {
+	mockData := []byte(`{"results":[{"channel_name":"1","now":{"broadcast_title":"Test"}}]}`)
+	cache := &mockCache{data: map[string][]byte{"live:1": []byte(`{"channel_name":"1","now":{"broadcast_title":"Test"}}`)}}
+	client := &mockNTSClient{liveData: mockData}
+	handler := NewLiveHandler(cache, client, 5*time.Second)
+
+	// First request to get ETag
+	req1 := httptest.NewRequest("GET", "/api/live/1", nil)
+	req1 = mux.SetURLVars(req1, map[string]string{"channel": "1"})
+	w1 := httptest.NewRecorder()
+	handler.ServeHTTP(w1, req1)
+
+	etag := w1.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("Expected ETag header")
+	}
+
+	// Second request with If-None-Match
+	req2 := httptest.NewRequest("GET", "/api/live/1", nil)
+	req2 = mux.SetURLVars(req2, map[string]string{"channel": "1"})
+	req2.Header.Set("If-None-Match", etag)
+	w2 := httptest.NewRecorder()
+	handler.ServeHTTP(w2, req2)
+
+	if w2.Code != http.StatusNotModified {
+		t.Errorf("Expected status 304, got %d", w2.Code)
 	}
 }
