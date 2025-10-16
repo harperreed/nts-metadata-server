@@ -33,10 +33,12 @@ func main() {
 	// Create handlers
 	liveHandler := handlers.NewLiveHandler(sharedCache, ntsClient, liveCacheTTL)
 	mixtapeHandler := handlers.NewMixtapeHandler(sharedCache, ntsClient, mixtapeCacheTTL)
+	nowPlayingHandler := handlers.NewNowPlayingHandler(sharedCache, ntsClient, liveCacheTTL)
 
 	// Setup router
 	router := mux.NewRouter()
 	router.Handle("/api/live/{channel}", liveHandler).Methods("GET")
+	router.Handle("/api/live/{channel}/now-playing", nowPlayingHandler).Methods("GET")
 	router.Handle("/api/mixtapes/{alias}", mixtapeHandler).Methods("GET")
 	router.PathPrefix("/").Handler(http.FileServer(http.Dir("./static/")))
 
